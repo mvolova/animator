@@ -1,0 +1,403 @@
+/* All styling for the Animator app. Its code only attaches class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* ── Layout: two columns ─────────────────────────────────────────────────── */
+
+.app {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #1a1a2e;
+  color: #d4c5a0;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Left column: the code editor. */
+.code-col {
+  width: 42%;
+  min-width: 320px;
+  max-width: 720px;
+  flex-shrink: 0;
+  display: flex;
+  /* Stack the drawing menu above the code panel. */
+  flex-direction: column;
+  border-right: 1px solid #3a3a5e;
+  background: #0f0f1e;
+}
+
+/* The code column stays in the DOM when collapsed, so CodeMirror keeps its
+   state; hiding it gives the right column the full width. */
+.app.code-hidden .code-col { display: none; }
+
+/* A small emoji button (the code pane's collapse toggle, and the playback
+   controls once they exist). */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2a4a;
+  color: #d4c5a0;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 5px 8px;
+}
+.icon-btn:hover { background: #3a3a5e; }
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #1a1a3e;
+  border-bottom: 1px solid #3a3a5e;
+}
+.code-title {
+  color: #e8d8b0;
+  font-family: 'Georgia', serif;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0d0d1a;
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 8px 14px 0;
+  border: 1px solid #3a3a5e;
+  border-radius: 4px;
+  background: #0d0d1a;
+  overflow: hidden;
+}
+.reference-summary {
+  padding: 6px 12px;
+  cursor: pointer;
+  color: #b8a888;
+  font-family: monospace;
+  font-size: 12px;
+  user-select: none;
+}
+.reference-summary:hover { color: #e8d8b0; }
+.reference-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid #3a3a5e;
+}
+.reference-group { margin-top: 8px; }
+.reference-group-title {
+  color: #8a8aca;
+  font-family: monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 1px 0;
+}
+.reference-sig {
+  color: #89ddff;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+.reference-desc { color: #6a7a8a; font-size: 11px; }
+
+/* ── Animation area (right column) ──────────────────────────────────────── */
+
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a14;
+  container-type: size;
+}
+
+/* The interpreter's List(Path) (or its error), shown as text before the
+   animation pane is built. */
+.output {
+  align-self: stretch;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfe3ff;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Leave room for the corner tools (the ⟩ button and Mode menu), which only
+   overlay this pane while the left column is hidden. */
+.app.code-hidden .output { padding-top: 48px; }
+
+/* Errors overlay the last working drawing instead of sitting beside it: the
+   message covers the whole pane, the translucent background keeps the text
+   readable over the lines underneath, and pointer-events: none lets clicks
+   pass through to the "Show code" button. */
+.canvas-area .output {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 20, 0.6);
+  pointer-events: none;
+}
+
+/* The canvas's top-left corner while the left column is hidden: the ⟩
+   button (which reveals the code column again) and the Mode menu, side by
+   side, floating over the drawing. */
+.corner-tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* In the corner, the menu doesn't need the bar's padding and border. */
+.corner-tools .drawing-menu {
+  padding: 0;
+  border-bottom: none;
+}
+
+/* A centred square that fits the (possibly non-square) animation area. Give your
+   <canvas> this class, so that drawings aren't stretched. */
+.canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+/* ── Control panel (under the canvas) ───────────────────────────────────── */
+
+/* Right column: stacks the animation area above the control panel. The
+   animation area (flex: 1) takes all the height the panel doesn't use. */
+.anim-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The panel itself: a bar along the bottom with the sliders side by side,
+   wrapping onto separate rows when the column is narrow. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 12px 16px;
+  border-top: 1px solid #3a3a5e;
+  background: #12122a;
+}
+
+/* One slider with its label stacked above it, sharing the row equally. */
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 180px;
+}
+
+/* The "name = value" text above each slider. */
+.control-label {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+
+/* The Play/Pause and Restart buttons, side by side and centred vertically
+   next to the sliders. */
+.playback {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── Drawing menu (top of the left column) ─────────────────────────────── */
+
+/* The "Drawing" label and the menu, side by side in a bar above the editor. */
+.drawing-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #3a3a5e;
+}
+
+/* The <select> itself, styled to match the buttons and filling the bar. */
+.drawing-select {
+  flex: 1;
+  background: #2a2a4a;
+  color: #d4c5a0;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+
+/* ── Holiday theme ──────────────────────────────────────────────────────────
+   Active while the app has the "holiday" class (Holiday mode). Each rule
+   below recolors one part of the interface; everything else (sizes, layout)
+   stays as defined above. Palette:
+     snow white #f4f9fd, ice blue #dcebf7, frost blue #a9c9e4,
+     steel blue #3d6f99, deep navy #1f3a52 (text), night blue #14284b (canvas).
+   The code editor gets a light theme too (see the end of this section). */
+
+/* The whole app: snowy background and navy text. */
+.app.holiday { background: #f4f9fd; color: #1f3a52; }
+
+/* Left column, its header bar, and the menu bars: snow and ice. */
+.app.holiday .code-col { background: #eaf3fa; border-right-color: #a9c9e4; }
+.app.holiday .code-header { background: #dcebf7; border-bottom-color: #a9c9e4; }
+.app.holiday .code-title { color: #3d6f99; }
+.app.holiday .drawing-menu { border-bottom-color: #a9c9e4; }
+
+/* Buttons and drop-down menus: ice blue with frosty borders. */
+.app.holiday .icon-btn,
+.app.holiday .drawing-select {
+  background: #dcebf7;
+  color: #1f3a52;
+  border-color: #a9c9e4;
+}
+.app.holiday .icon-btn:hover { background: #c9e0f2; }
+
+/* The Built-ins reference under the editor. */
+.app.holiday .reference { background: #f4f9fd; border-color: #a9c9e4; }
+.app.holiday .reference-summary { color: #3d6f99; }
+.app.holiday .reference-summary:hover { color: #1f3a52; }
+.app.holiday .reference-body { border-top-color: #a9c9e4; }
+.app.holiday .reference-group-title { color: #3d6f99; }
+.app.holiday .reference-sig { color: #1f3a52; }
+.app.holiday .reference-desc { color: #5a7890; }
+
+/* The canvas: a deep night-blue sky. */
+.app.holiday .canvas-area { background: #14284b; }
+/* The error overlay, tinted to match the night sky. */
+.app.holiday .canvas-area .output { background: rgba(20, 40, 75, 0.7); }
+
+/* The control panel under the canvas, and its sliders. accent-color
+   recolors the browser's built-in slider track and knob. */
+.app.holiday .controls { background: #dcebf7; border-top-color: #a9c9e4; }
+.app.holiday .control input[type="range"] { accent-color: #3d6f99; }
+
+/* The code editor in Holiday mode: a light theme. These variables fill in
+   the colors that editor_ffi.mjs leaves open (var(--cm-..., default)); the
+   syntax colors are darker so they're readable on the off-white background.
+   The CodeMirror mount node also gets the same background, so no dark edge
+   shows around the editor. */
+.app.holiday {
+  --cm-bg: #eaf3fa;
+  --cm-text: #1f3a52;
+  --cm-gutter-text: #8aa6bf;
+  --cm-active-line: #dcebf7;
+  --cm-bracket-bg: #c9e0f2;
+  --cm-bracket-text: #1f3a52;
+  --cm-focus: #a9c9e4;
+  --cm-keyword: #7b3fa0;
+  --cm-comment: #7a8a99;
+  --cm-string: #2e7d32;
+  --cm-number: #b8322f;
+  --cm-atom: #1f5fa8;
+  --cm-type: #9a6b00;
+  --cm-name: #1f3a52;
+  --cm-operator: #3d6f99;
+}
+.app.holiday .code-editor { background: #eaf3fa; }
+
+/* ── Holiday snow ───────────────────────────────────────────────────────────
+   view_snow in app.gleam adds these elements in Holiday mode only. Each flake
+   sets its own position, size, speed, start time and opacity inline; the
+   rules here give them their shared look and the falling motion. */
+
+/* The layer covering the canvas area. Flakes outside it are cut off
+   (overflow: hidden), and clicks pass straight through it to whatever is
+   underneath (pointer-events: none). */
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* One flake: a small white dot that starts just above the top edge and
+   repeats its fall forever at a steady speed. */
+.flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.flake.sway-left { animation-name: snow-fall-left; }
+.flake.sway-right { animation-name: snow-fall-right; }
+
+/* The fall: from the top to just past the bottom of the canvas area
+   (100cqh is the area's full height), drifting 15px to one side halfway
+   down and back again by the bottom. */
+@keyframes snow-fall-left {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(-15px, 50cqh); }
+  100% { transform: translate(0, calc(100cqh + 20px)); }
+}
+@keyframes snow-fall-right {
+  0%   { transform: translate(0, 0); }
+  50%  { transform: translate(15px, 50cqh); }
+  100% { transform: translate(0, calc(100cqh + 20px)); }
+}
+
+/* If the computer's settings ask for less motion (an accessibility
+   option), don't show falling snow. */
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+}
+
+/* ── Volume controls (corner, Soothing mode) ──────────────────────────────── */
+
+/* The mute button, slider and level, side by side. */
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.volume input[type="range"] { width: 120px; }
+
+/* While muted, the slider and level are dimmed but keep their position. */
+.volume.muted input[type="range"],
+.volume.muted .control-label { opacity: 0.4; }
